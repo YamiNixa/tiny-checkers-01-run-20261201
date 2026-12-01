@@ -9,10 +9,13 @@ for i in range(32):
   if 0<=g<8 and 0<=k<8:
    m=k*4+(g-k%2)//2;s.append((m,dr))
    g2,k2=g+df,k+dr
-   if 0<=g2<8 and 0<=k2<8:j.append((m,k2*4+(g2-k2%2)//2))
+   if 0<=g2<8 and 0<=k2<8:j.append((m,k2*4+(g2-k2%2)//2,dr))
  S.append(tuple(s));J.append(tuple(j))
 for i in range(32):
  r=i//4;f=(i%4)*2+r%2;Q[F[f]+str(r+1)]=i
+MID={}
+for i in range(32):
+ for m,l,dr in J[i]:MID[i*32+l]=m
 P=(0,1,1,0,2,2,3,2,3,4,4,5,5,6,6,8,7,8,9,10,9,10,11,12,11,12,13,14,13,15,15,16)
 BUD=20000
 ND=[0];TT={}
@@ -23,10 +26,10 @@ def post(p,b):
   with urllib.request.urlopen(q) as r:return json.load(r)
  except urllib.error.HTTPError as e:sys.exit(p+": HTTP %d %s"%(e.code,e.read().decode(errors="replace")))
 def jump(b,i,p,pt,out):
- a=False
- for m,l in J[i]:
+ a=False;fd=1 if p==1 else -1 if p==3 else 0
+ for m,l,dr in J[i]:
   q=b[m]
-  if q and (p<3)!=(q<3) and not b[l]:
+  if q and (p<3)!=(q<3) and not b[l] and(p%2==0 or dr==fd):
    a=True;b[i]=0;b[m]=0;b[l]=p
    if(p==1 and l//4==7)or(p==3 and l//4==0):out.append(pt+(l,))
    else:jump(b,l,p,pt+(l,),out)
@@ -46,7 +49,7 @@ def gen(b,sd):
 def do(b,mv):
  p=b[mv[0]];b[mv[0]]=0
  for a,c in zip(mv,mv[1:]):
-  if abs(a//4-c//4)==2:b[(a+c)//2]=0
+  if abs(a//4-c//4)==2:b[MID[a*32+c]]=0
  if p==1 and mv[-1]//4==7:p=2
  if p==3 and mv[-1]//4==0:p=4
  b[mv[-1]]=p
@@ -67,11 +70,12 @@ def key(mv):
 def qs(b,sd,a,be):
  ND[0]+=1
  if ND[0]>BUD:raise Out
+ ms=gen(b,sd)
+ if not ms:return -10000
  s=ev(b,sd)
  if s>=be:return be
  if s>a:a=s
- ms=gen(b,sd)
- if ms and abs(ms[0][0]//4-ms[0][1]//4)==2:
+ if abs(ms[0][0]//4-ms[0][1]//4)==2:
   for mv in sorted(ms,key=key):
    c=b[:];do(c,mv);v=-qs(c,1-sd,-be,-a)
    if v>=be:return be
